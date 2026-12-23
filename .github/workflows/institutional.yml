@@ -130,6 +130,9 @@ jobs:
           # The company files are generated at deploy (public/c/ is gitignored)
           # and read institutional.json — so they must be rebuilt here, or this
           # deploy removes every Vision company page. See sync-data.yml.
+          # The market feeds are fetched here because sync-data.yml is off. A feed that
+          # does not answer keeps the committed copy; the retired ones stay blocked.
+          node scripts/pull-feeds.mjs
           node scripts/route-meta.mjs
           node scripts/company-pages.mjs
           node scripts/prerender.mjs
