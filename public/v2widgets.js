@@ -787,7 +787,7 @@ dialog.v2w-ed::backdrop{background:rgba(0,0,0,.35)}
         <div class="v2w-k"><span>Typical stock</span><b class="v2w-big">${sgn(b.median, 1)}</b><em>median 1-week move</em></div>
         <div class="v2w-k"><span>Sectors up</span><b class="v2w-big">${upSec}</b><em>of ${S.length}</em></div>
       </div>
-      <div class="v2w-bars${once('sectors') ? ' v2w-grow' : ''}" role="list" aria-label="Sectors by median 1-week move">${rows}</div>
+      <div class="v2w-bars${once('sectors') ? ' v2w-grow' : ''}" role="group" aria-label="Sectors by median 1-week move">${rows}</div>
       <p class="v2w-note">Each bar is the middle stock of its sector, not a cap-weighted index, so one large name cannot carry it. The count under each sector says how wide the move was.</p>
       ${opts.more ? `<p class="v2w-more"><a href="${esc(opts.more)}">Every sector and name on the map →</a></p>` : ''}</section>`;
   }
@@ -1000,7 +1000,7 @@ dialog.v2w-ed::backdrop{background:rgba(0,0,0,.35)}
         <span class="n">${px(p.stop)}${p.risk_pct != null ? ` <i>${Number(p.risk_pct).toFixed(1)}%</i>` : ''}</span>
         <span class="w">${esc(dayShort(p.for_session))} – ${esc(dayShort(p.valid_through))}</span>
         <span class="s">${esc(PSTATE[p.state] || p.state)}${p.fill_price != null ? ' · ' + rR(p.total_r) : ''}</span></a>`;
-    const digestHtml = `${nNew ? `<p class="v2w-newsum"><i class="v2w-new">New</i> ${nNew} of ${live.length} not here at your last visit.</p>` : ''}<div class="v2w-dg" role="list"><div class="v2w-dr v2w-dh" aria-hidden="true"><b>Name</b><span class="e">Engine</span>
+    const digestHtml = `${nNew ? `<p class="v2w-newsum"><i class="v2w-new">New</i> ${nNew} of ${live.length} not here at your last visit.</p>` : ''}<div class="v2w-dg"${live.length ? ' role="list"' : ''}><div class="v2w-dr v2w-dh" aria-hidden="true"><b>Name</b><span class="e">Engine</span>
         <span class="n">Buy between</span><span class="n">Stop · risk</span><span class="w">Window</span><span class="s">State</span></div>
         ${live.map(item).join('')}</div>`;
     const table = opts.table && window.SignalUI ? window.SignalUI.setups(P.plans, 'trial') : '';

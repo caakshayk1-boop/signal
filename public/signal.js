@@ -9944,8 +9944,8 @@
        * without making anyone open another page. Horizontal on a phone because
        * a strip of small cards is the one thing sideways scrolling is actually
        * good at. */
-      sec('Signal universe', `<div class="rd-strip" role="list">${
-        ranked.slice(0, 20).map(nd => `<button type="button" class="rd-u" role="listitem"
+      sec('Signal universe', `<div class="rd-strip" role="group" aria-label="Signal universe">${
+        ranked.slice(0, 20).map(nd => `<button type="button" class="rd-u"
           data-rsym="${esc(nd.r.sym)}" aria-label="${esc(nd.r.sym)}, score ${nd.score} of 100">
           ${radarCardInner(nd)}</button>`).join('')
       }</div>`, 'swipe →') +

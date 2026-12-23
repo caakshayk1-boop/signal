@@ -1164,7 +1164,7 @@
   const FINE = () => { try { return matchMedia('(hover:hover) and (pointer:fine)').matches; } catch (e) { return false; } };
   const hideTip = () => { const t = $('#tip'); if (t) t.classList.remove('on'); };
   function wireTips(host) {
-    let tip = $('#tip'); if (!tip) { tip = document.createElement('div'); tip.id = 'tip'; tip.className = 'tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
+    let tip = $('#tip'); if (!tip) { tip = document.createElement('div'); tip.id = 'tip'; tip.className = 'tip'; tip.setAttribute('aria-hidden', 'true'); document.body.appendChild(tip); }
     const show = (el, x, y) => {
       if (!FINE()) return;
       const r0 = SCR && SCR[el.dataset.sym]; if (!r0) return;
@@ -2238,7 +2238,7 @@
       const cols = st.cols.filter((k) => k === 'sym' || SFK[k]);
       const th = (k) => { const f = k === 'sym' ? null : SFK[k];
         return `<th class="${k === 'sym' || (f && f[4] === 'c') ? '' : 'r'}" scope="col"${st.sort === k ? ` aria-sort="${st.dir > 0 ? 'ascending' : 'descending'}"` : ''}${f && f[6] ? ` title="${esc(f[6])}"` : ''}><button type="button" data-sort="${k}">${esc(k === 'sym' ? 'Symbol' : f[1])}</button></th>`; };
-      $('#cBody').innerHTML = shown.length ? `<div class="tw" style="max-height:72vh"><table class="tbl dense"><thead><tr><th scope="col"><span class="vh">Watch</span></th>${cols.map(th).join('')}</tr></thead>
+      $('#cBody').innerHTML = shown.length ? `<div class="tw" tabindex="0" role="region" aria-label="Companies" style="max-height:72vh"><table class="tbl dense"><thead><tr><th scope="col"><span class="vh">Watch</span></th>${cols.map(th).join('')}</tr></thead>
         <tbody>${shown.slice(0, limit).map((r) => `<tr><td>${star(r.sym)}</td>${cols.map((k) => k === 'sym'
           ? `<td><button class="sym lnk" type="button" data-card="${esc(r.sym)}">${esc(r.sym)}</button><span class="nm">${esc(r.name || '')}</span></td>`
           : `<td class="${SFK[k][4] === 'c' ? '' : 'r'}">${fmtCell(SFK[k], SFK[k][3](r))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
