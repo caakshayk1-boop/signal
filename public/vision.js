@@ -1404,7 +1404,7 @@
       get('/api/signals?series=' + encodeURIComponent('^NSEI') + '&range=1y').catch(() => ({ ok: false })),
       get('/pulse.json').catch(() => ({ ok: false }))]);
     if (!alive()) return;
-    $('#hGlance').innerHTML = `<p class="row wrap" style="max-width:none;margin:0"><a class="btn" href="#/screener">Explore the company screen</a><a class="btn" href="#/heatmap">Market breadth</a><a class="btn" href="#/news">News</a></p>`;
+    $('#hGlance').innerHTML = `<p class="row wrap" style="grid-column:1/-1;margin:0;padding:var(--s-4) 0"><a class="btn" href="#/screener">Explore the company screen</a><a class="btn" href="#/heatmap">Market breadth</a><a class="btn" href="#/news">News</a></p>`;
     {
       /* The market cards, shared with Signal (v2widgets.js). A stock opens here
          in Vision, not on Signal. */
