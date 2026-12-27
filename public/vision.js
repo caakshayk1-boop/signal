@@ -170,6 +170,24 @@
       const s = badgeState(el.dataset.fb);
       el.className = `fb ${s.cls}`; el.title = s.title; el.innerHTML = `<i></i>${esc(s.txt)}`;
     }
+    paintStale();
+  }
+  /* The one exception to "a badge, never prose". A pill that says "77d" is
+     easy to miss, and a screen that old is a different thing from one a
+     weekend old: every score, high and results date on the site is from that
+     day. Past a week the shell says so once, in words, above whatever page is
+     open once the screen has loaded. */
+  const STALE_NOTICE_DAYS = 7;
+  function paintStale() {
+    const el = $('#stale'); if (!el) return;
+    const f = FR.Screen, t = f && f.ok ? Date.parse(f.at) : NaN;
+    const days = Number.isFinite(t) ? Math.floor((Date.now() - t) / 86400000) : 0;
+    const on = days > STALE_NOTICE_DAYS;
+    if (el.hidden === !on) return;
+    el.hidden = !on;
+    if (!on) { el.innerHTML = ''; return; }
+    const when = new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
+    el.innerHTML = `<p><b>Company data is ${days} days old.</b> Scores, highs, volumes and results dates were last built on ${esc(when)}. Check a current source before relying on them.</p>`;
   }
 
   /* ── FEEDS ────────────────────────────────────────────────────────────── */
@@ -1386,7 +1404,7 @@
       get('/api/signals?series=' + encodeURIComponent('^NSEI') + '&range=1y').catch(() => ({ ok: false })),
       get('/pulse.json').catch(() => ({ ok: false }))]);
     if (!alive()) return;
-    $('#hGlance').innerHTML = `<p><a href="#/screener">Explore the company screen</a> · <a href="#/heatmap">Market breadth</a> · <a href="#/news">News</a></p>`;
+    $('#hGlance').innerHTML = `<p class="row wrap" style="max-width:none;margin:0"><a class="btn" href="#/screener">Explore the company screen</a><a class="btn" href="#/heatmap">Market breadth</a><a class="btn" href="#/news">News</a></p>`;
     {
       /* The market cards, shared with Signal (v2widgets.js). A stock opens here
          in Vision, not on Signal. */
@@ -1603,7 +1621,7 @@
         return m && sym === m.hi ? `<td class="num cmp-x">${body}<i class="cmp-g" title="Highest of this set">▲<span class="vh"> highest of this set</span></i></td>`
           : m && sym === m.lo ? `<td class="num cmp-x">${body}<i class="cmp-g" title="Lowest of this set">▼<span class="vh"> lowest of this set</span></i></td>`
           : `<td class="num">${body}</td>`; };
-      $('#cmpBody').innerHTML = `<div class="tw cmp-w"><table class="tbl cmp"><thead><tr><th scope="col">Measure</th>${ds.map((d) => `<th scope="col"><a class="sym" href="#/asset/${esc(d.r.sym)}">${esc(d.r.sym)}</a><small>${esc(d.r.name || '')}</small></th>`).join('')}</tr></thead>
+      $('#cmpBody').innerHTML = `<div class="tw cmp-w" tabindex="0" role="region" aria-label="Comparison"><table class="tbl cmp"><thead><tr><th scope="col">Measure</th>${ds.map((d) => `<th scope="col"><a class="sym" href="#/asset/${esc(d.r.sym)}">${esc(d.r.sym)}</a><small>${esc(d.r.name || '')}</small></th>`).join('')}</tr></thead>
         <tbody>${CMP_ROWS.map(([k, g, f, dk, lna]) => `<tr${mark[k] ? ' class="cmp-diff"' : ''}><th scope="row">${esc(k)} ${dk ? defn(dk) : ''}</th>${ds.map((d) => cell(k, d, lna && isLender(d.r) && !(k === 'Debt / equity' && num(g(d)) < 0) ? LENDER_NA : f(num(g(d)) != null ? num(g(d)) : g(d)))).join('')}</tr>`).join('')}</tbody></table></div>
         ${Object.keys(mark).length ? `<p class="note cmp-key" role="note"><b class="cmp-g">▲</b> highest and <b class="cmp-g">▼</b> lowest of this set, marked only where the gap is large enough to list under Key differences. Neither is better or worse.</p>` : ''}`;
       $('#cmpFoot').innerHTML = (dif.length ? `<b>Key differences</b><ul class="plain">${dif.map((x) => `<li>${esc(x.t)}</li>`).join('')}</ul>` : '<b>Key differences</b>: none large enough to state.')
@@ -2387,7 +2405,7 @@
       const med = (a) => { const v = a.slice().sort((m, n) => m - n), k = v.length >> 1; return v.length % 2 ? v[k] : (v[k - 1] + v[k]) / 2; };
       const sd = isLive ? Object.entries(by).filter(([, v]) => v.length >= 3).map(([name, v]) => ({ name, median: med(v), up: v.filter((x) => x > 0).length, n: v.length })).sort((m, n) => n.median - m.median)
         : p.ok ? p.data.sectors_day || [] : [];
-      $('#hSec').innerHTML = sd.length ? `<div class="tw"><table class="tbl dense"><thead><tr><th scope="col">Sector</th><th class="r" scope="col">Median</th><th scope="col">Rose</th></tr></thead><tbody>${sd.map((s) =>
+      $('#hSec').innerHTML = sd.length ? `<div class="tw" tabindex="0" role="region" aria-label="Sectors"><table class="tbl dense"><thead><tr><th scope="col">Sector</th><th class="r" scope="col">Median</th><th scope="col">Rose</th></tr></thead><tbody>${sd.map((s) =>
         `<tr><td>${esc(s.name)}</td><td class="r">${chg(s.median)}</td><td><div class="row"><div class="brd" style="width:90px;margin:0"><i class="a" style="flex:${s.up}"></i><i class="d" style="flex:${s.n - s.up}"></i></div><span class="num mut">${s.up}/${s.n}</span></div></td></tr>`).join('')}</tbody></table></div>
         <div class="pf">${isLive ? `<b class="up">Live</b>: the ${L.length} quoted names on the map${at ? `, ${at}` : ''}` : `The ${p.ok ? p.data.day_universe || '' : ''} largest names, last session`}. Sectors with too few names are left out rather than shown on two data points.</div>`
         : p.ok ? empty('No sector table in this build', '') : failBox('The pulse', p.error);
@@ -2409,7 +2427,7 @@
       const box = $('#mBoards'); if (!box || !alive()) return;
       if (!S.ticker) { box.innerHTML = `<div class="pn">${failBox('Live prices', (FR['Live prices'] || {}).error, true)}</div>`; const rb = $('[data-retry]', box); if (rb) rb.onclick = async () => { await refreshTicker(true); paint(); }; return; }
       const segs = (S.ticker.segments || []).filter((sg) => sg.key !== 'multibagger');
-      box.innerHTML = segs.map((sg) => panel(sg.label.replace(/\s*·.*$/, ''), `<div class="tw"><table class="tbl dense"><thead><tr><th scope="col">Name</th><th class="r" scope="col">Last</th><th class="r" scope="col">Chg</th><th class="r hide-m" scope="col">1M</th><th class="hide-m" scope="col">52w range</th></tr></thead><tbody>${sg.items.map((it) => {
+      box.innerHTML = segs.map((sg) => panel(sg.label.replace(/\s*·.*$/, ''), `<div class="tw" tabindex="0" role="region" aria-label="${esc(sg.label.replace(/\s*·.*$/, ''))}"><table class="tbl dense"><thead><tr><th scope="col">Name</th><th class="r" scope="col">Last</th><th class="r" scope="col">Chg</th><th class="r hide-m" scope="col">1M</th><th class="hide-m" scope="col">52w range</th></tr></thead><tbody>${sg.items.map((it) => {
         const nse = ['gainers', 'losers'].includes(sg.key);
         return `<tr><td>${nse ? `<a class="sym" href="#/asset/${esc(bare(it.name))}">${esc(it.name)}</a>` : `<span class="sym" title="${esc(it.full_name || '')}">${esc(it.name)}</span>`}${it.session === 'open' ? ' <span class="chip up" title="Session open">●</span>' : ''}</td>
           <td class="r num">${esc(it.price)}</td><td class="r">${chg(it.change_pct)}</td>
@@ -2495,7 +2513,7 @@
       if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * wSort.d; });
     list = list.filter((w) => w.pin).concat(list.filter((w) => !w.pin));
     const th = (k, t, cls = '') => `<th class="${cls}" scope="col"${wSort.k === k ? ` aria-sort="${wSort.d > 0 ? 'ascending' : 'descending'}"` : ''}>${opts.compact ? t : `<button type="button" data-wsort="${k}">${t}</button>`}</th>`;
-    return `<div class="tw"><table class="tbl"><thead><tr>${th('', '<span class="vh">Watch</span>')}${th('sym', 'Symbol')}${th('chg', 'Price', 'r')}${th('', 'Sector', 'hide-m')}
+    return `<div class="tw" tabindex="0" role="region" aria-label="Companies"><table class="tbl"><thead><tr>${th('', '<span class="vh">Watch</span>')}${th('sym', 'Symbol')}${th('chg', 'Price', 'r')}${th('', 'Sector', 'hide-m')}
       ${th('move', 'Move', 'r')}${th('', 'Trend', 'hide-m')}${th('mom', 'Momentum', 'r')}${th('news', 'News', 'r hide-m')}${opts.compact ? '' : th('', '<span class="vh">Arrange</span>', 'r')}</tr></thead><tbody>
       ${list.map((w, i) => { const r = SCR && SCR[w.s], l = liveOf(w.s), mv = moveOf(r), nn = hit ? hit(w.s).length : null;
         return `<tr${w.pin ? ' class="pin"' : ''}><td>${star(w.s)}</td><td><a class="sym" href="#/asset/${esc(w.s)}">${esc(w.s)}</a><span class="nm">${esc((r && r.name) || 'Not on the screen')}</span></td>
@@ -2558,7 +2576,7 @@
           <dt>Not</dt><dd>A server-side watch. There is no push when every tab is closed; that needs a backend this site does not have yet.</dd></dl>`, {})}</div>`;
     const list = () => {
       const L = $('#alL'); if (!L) return;
-      L.innerHTML = S.alerts.length ? `<div class="tw"><table class="tbl dense"><thead><tr><th scope="col">Symbol</th><th scope="col">When</th><th class="r" scope="col">Level</th><th class="r" scope="col">Last</th><th scope="col">State</th><th scope="col"><span class="vh">Remove</span></th></tr></thead><tbody>
+      L.innerHTML = S.alerts.length ? `<div class="tw" tabindex="0" role="region" aria-label="Alerts"><table class="tbl dense"><thead><tr><th scope="col">Symbol</th><th scope="col">When</th><th class="r" scope="col">Level</th><th class="r" scope="col">Last</th><th scope="col">State</th><th scope="col"><span class="vh">Remove</span></th></tr></thead><tbody>
         ${S.alerts.map((a) => { const l = liveOf(a.s); return `<tr><td><a class="sym" href="#/asset/${esc(a.s)}">${esc(a.s)}</a></td><td>${a.op === '>' ? 'rises above' : 'falls below'}</td><td class="r">${inr(a.px)}</td>
           <td class="r">${l ? inr(l.price) : '<span class="na" title="No live quote yet">no mark</span>'}</td><td>${a.fired ? `<span class="chip ${a.op === '>' ? 'up' : 'dn'}">fired ${esc(new Date(a.fired).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</span>` : '<span class="chip">watching</span>'}</td>
           <td class="r"><button class="btn sm" type="button" data-rm="${esc(a.id)}" aria-label="Remove alert on ${esc(a.s)}">Remove</button></td></tr>`; }).join('')}</tbody></table></div>`
@@ -2709,7 +2727,7 @@
       <p class="note" style="margin:0"><a href="${SIGNAL_URL}/plan/${encodeURIComponent(p.id)}">Plan ${esc(p.id)} on Signal ↗</a> · Published ${esc(istWhen(p.published_at))}${R ? ` · reference size ${p.qty} shares (₹${fmt(R.capital_inr / 1e5, 0)} lakh book, ${R.risk_per_trade_pct}% risk at the cap)` : ''}.</p>
     </article>`;
   };
-  const veClosedTable = (rows) => rows.length ? `<div class="tw"><table class="tbl dense"><thead><tr><th scope="col">Name</th><th scope="col" class="hide-m">Plan of</th>
+  const veClosedTable = (rows) => rows.length ? `<div class="tw" tabindex="0" role="region" aria-label="Closed plans"><table class="tbl dense"><thead><tr><th scope="col">Name</th><th scope="col" class="hide-m">Plan of</th>
       <th class="r hide-m" scope="col">Filled</th><th scope="col" class="hide-m">Exits</th><th scope="col">Result</th><th class="r" scope="col">Net R</th></tr></thead><tbody>
       ${rows.map((p) => { const [w, k] = VE_STATE[p.state] || [p.state, ''];
         return `<tr><td><a class="sym lnk" href="#/asset/${esc(p.symbol)}" data-sym="${esc(p.symbol)}">${esc(p.symbol)}</a></td><td class="hide-m">${esc(dshort(p.session_date))}</td>
@@ -2726,7 +2744,7 @@
     if (!D) return empty('No scan published yet', 'The first end-of-day scan publishes after the next NSE close.');
     const N = veNext(D), ban = veBanner(D);
     if (!N.length) return (ban ? `<div class="pad">${ban}</div>` : '') + empty(D.status === 'ok' || D.status === 'no_setups' ? 'No name qualified on the last close' : 'No new plans', ban ? '' : esc(D.status_detail || ''));
-    return `${ban ? `<div class="pad">${ban}</div>` : ''}<div class="tw"><table class="tbl dense"><thead><tr><th scope="col">Name</th><th class="r" scope="col">Buy only</th><th class="r" scope="col">Stop</th>
+    return `${ban ? `<div class="pad">${ban}</div>` : ''}<div class="tw" tabindex="0" role="region" aria-label="Plans"><table class="tbl dense"><thead><tr><th scope="col">Name</th><th class="r" scope="col">Buy only</th><th class="r" scope="col">Stop</th>
       <th class="r" scope="col">T1</th><th class="r hide-m" scope="col">T2</th><th class="r hide-m" scope="col">T3</th></tr></thead><tbody>
       ${N.slice(0, 8).map((p) => `<tr><td><a class="sym" href="#/setups">${esc(p.symbol)}</a></td><td class="r">${veMoney(p.entry_low)}–${veMoney(p.entry_high)}</td><td class="r dn">${veMoney(p.stop)}</td>
         <td class="r">${veMoney(p.t1)}</td><td class="r hide-m">${veMoney(p.t2)}</td><td class="r hide-m">${veMoney(p.t3)}</td></tr>`).join('')}</tbody></table></div>

@@ -35,7 +35,7 @@
   /* The display voice, shared with Signal: page titles and the home's one
      headline. Never a label, a figure or a paragraph. */
   --f-disp:'Newsreader',Georgia,'Times New Roman',serif;
-  --t-2xs:10px; --t-xs:11px; --t-sm:12px; --t-md:13px; --t-lg:14px; --t-xl:16px; --t-2x:20px; --t-3x:28px;
+  --t-2xs:11px; --t-xs:11px; --t-sm:12px; --t-md:13px; --t-lg:14px; --t-xl:16px; --t-2x:20px; --t-3x:28px;
   /* Display steps, for the serif titles only (2026-10). */
   --t-d1:34px; --t-d2:40px; --t-d3:56px;
 
@@ -133,6 +133,14 @@ input,select{font:inherit;color:inherit}
    and at #/disclaimer, and the first screen goes to numbers. */
 .dscl-m{display:none;width:100%;font:inherit;color:var(--ink-3);min-height:28px}
 @media (max-width:760px){ .dscl{padding:2px var(--s-3)} .dscl-full{display:none} .dscl-m{display:block} }
+
+/* ── OLD DATA ───────────────────────────────────────────────────────────── */
+.stale{background:rgba(var(--warn-rgb),.1);border-bottom:1px solid rgba(var(--warn-rgb),.35);color:var(--ink-2);
+  font-size:var(--t-sm);line-height:1.5}
+.stale[hidden]{display:none}
+.stale p{max-width:var(--maxw);margin:0 auto;padding:10px var(--s-5);text-wrap:pretty}
+.stale b{color:var(--ink);font-weight:650}
+@media (max-width:760px){ .stale p{padding:10px var(--s-3)} }
 
 /* ── MARKET STATE ─────────────────────────────────────────────────────────── */
 .mkt{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;

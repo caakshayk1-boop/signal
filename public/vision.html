@@ -74,6 +74,8 @@ document.documentElement.classList.add('js');})();
   <button class="dscl-m" type="button" data-dscl><b>Education only.</b> Not SEBI-registered research or advice <span aria-hidden="true">›</span></button></aside>
 <div class="tick" id="tick" role="region" aria-label="Live market ticker"><div class="tick-in" id="tickIn"></div></div>
 
+<aside id="stale" class="stale" aria-label="Data age" hidden></aside>
+
 <div id="live" class="vh" role="status" aria-live="polite" aria-atomic="true"></div>
 <main id="main" tabindex="-1"></main>
 
@@ -86,6 +88,6 @@ document.documentElement.classList.add('js');})();
 <script src="/retirement.js"></script>
 <script src="/v2widgets.js"></script>
 <script src="/vision.js"></script>
-<script defer src="/dock.js"></script>
+<script defer src="/dock.js" data-slot=".top-r"></script>
 </body>
 </html>

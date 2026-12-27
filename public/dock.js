@@ -20,9 +20,11 @@
   const HUB = "https://gitx.askakshay.com";
   // Not inside iOS or Android builds, saved files or embedded frames.
   if (window.Capacitor?.isNativePlatform?.() || !/^https?:$/.test(location.protocol) || window.top !== window || customElements.get("gitx-dock")) return;
-  const { side: wanted, bottom: fixed } = document.currentScript?.dataset ?? {};
+  const { side: wanted, bottom: fixed, slot: slots } = document.currentScript?.dataset ?? {};
   const side = wanted === "left" ? "left" : "right";
   const GAP = 16, SIZE = 44;
+  const POPS = "popover" in HTMLElement.prototype; // Lets the menu open above any header, even one that clips.
+  const findSlot = () => (POPS && slots ? [...document.querySelectorAll(slots)].find((el) => el.getClientRects().length) : null);
 
   class GitxDock extends HTMLElement {
     connectedCallback() {
@@ -34,7 +36,14 @@
         button{box-sizing:border-box;width:${SIZE}px;height:${SIZE}px;padding:0;border-radius:12px;border:1px solid #ffffff2e;background:#0b0c0e;color:#b8ef43;cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 20px #0005}
         button:focus-visible,a:focus-visible{outline:2px solid #b8ef43;outline-offset:2px}
         nav{box-sizing:border-box;position:absolute;bottom:${SIZE + 10}px;${side}:0;width:min(300px,calc(100vw - 32px));max-height:min(420px,calc(100vh - 150px));overflow:auto;overscroll-behavior:contain;background:#121316;border:1px solid #ffffff26;border-radius:14px;padding:6px;box-shadow:0 18px 50px #0008}
-        nav[hidden]{display:none}
+        nav[hidden],nav[popover]:not(:popover-open){display:none}
+        nav[popover]{position:fixed;inset:auto;margin:0}
+        :host([in-slot]){position:relative;inset:auto;z-index:auto;display:inline-block;flex:none;align-self:center;color:inherit;line-height:0;margin-left:var(--space)}
+        :host([in-slot]) button{width:var(--size);height:var(--size);border-radius:var(--round);border-color:color-mix(in srgb,currentColor 24%,transparent);background:none;color:inherit;box-shadow:none}
+        :host([in-slot]) button::after{content:"";position:absolute;inset:min(0px,calc((var(--size) - 44px)/2))}
+        :host([in-slot]) button:hover{background:color-mix(in srgb,currentColor 9%,transparent)}
+        :host([in-slot]) button:focus-visible{outline-color:currentColor}
+        :host([in-slot]) nav{line-height:1.4}
         a{display:block;padding:9px 11px;border-radius:9px;color:#f0f0f0;text-decoration:none}
         a:hover{background:#ffffff12}
         a[aria-current]{color:#b8ef43}
@@ -72,13 +81,30 @@
           nav.append(...apps.filter(([url]) => /^https:/.test(url)).map(link));
         } catch { loaded = false; }
       };
-      const show = (open) => { nav.hidden = !open; btn.setAttribute("aria-expanded", String(open)); if (open) load(); };
-      btn.addEventListener("click", () => show(nav.hidden));
-      root.addEventListener("keydown", (e) => { if (e.key === "Escape" && !nav.hidden) { e.stopPropagation(); show(false); btn.focus(); } });
-      document.addEventListener("click", (e) => { if (!nav.hidden && !e.composedPath().includes(this)) show(false); });
+      if (POPS) { // The browser closes a popover on Escape or an outside tap, and returns the focus.
+        nav.hidden = false;
+        nav.popover = "auto";
+        btn.popoverTargetElement = nav;
+        nav.addEventListener("beforetoggle", (e) => {
+          const open = e.newState === "open";
+          btn.setAttribute("aria-expanded", String(open));
+          if (!open) return;
+          load();
+          const box = btn.getBoundingClientRect(), wide = Math.min(300, innerWidth - 32), below = box.top < innerHeight / 2;
+          nav.style.left = `${Math.max(16, Math.min(side === "left" ? box.left : box.right - wide, innerWidth - wide - 16))}px`;
+          nav.style.top = below ? `${box.bottom + 10}px` : "auto";
+          nav.style.bottom = below ? "auto" : `${innerHeight - box.top + 10}px`;
+        });
+      } else {
+        const show = (open) => { nav.hidden = !open; btn.setAttribute("aria-expanded", String(open)); if (open) load(); };
+        btn.addEventListener("click", () => show(nav.hidden));
+        root.addEventListener("keydown", (e) => { if (e.key === "Escape" && !nav.hidden) { e.stopPropagation(); show(false); btn.focus(); } });
+        document.addEventListener("click", (e) => { if (!nav.hidden && !e.composedPath().includes(this)) show(false); });
+      }
 
       // Sit above whatever the app pins to this corner, such as a tab bar.
       const lift = () => {
+        if (this.hasAttribute("in-slot")) return;
         if (fixed) return this.style.setProperty("--lift", `${Number(fixed) || GAP}px`);
         const x0 = side === "left" ? GAP : innerWidth - GAP - SIZE;
         let up = GAP;
@@ -112,7 +138,28 @@
     }
   }
   customElements.define("gitx-dock", GitxDock);
-  const mount = () => { if (!document.querySelector("gitx-dock")) document.body.append(document.createElement("gitx-dock")); };
+  let dock;
+  const mount = () => {
+    dock = document.querySelector("gitx-dock") ?? dock ?? document.createElement("gitx-dock");
+    const slot = findSlot(), home = slot ?? document.body;
+    if (dock.parentElement === home) return;
+    if (slot) { // Match the button beside it.
+      const near = [...slot.querySelectorAll("button,a")].filter((el) => el.offsetHeight >= 28).pop();
+      dock.style.setProperty("--size", `${Math.min(SIZE, Math.max(34, near?.offsetHeight ?? 40))}px`);
+      const round = near && getComputedStyle(near).borderRadius;
+      dock.style.setProperty("--round", !round || round === "0px" ? "12px" : round);
+      dock.style.setProperty("--space", parseFloat(getComputedStyle(slot).columnGap) >= 4 ? "0px" : "8px");
+    }
+    dock.toggleAttribute("in-slot", !!slot);
+    home.append(dock);
+  };
+  if (slots) { // Apps redraw their headers: go back in at once, and look for a new slot shortly after.
+    let wait;
+    const check = () => { wait = 0; mount(); };
+    const start = () => new MutationObserver(() => { if (dock && !dock.isConnected) mount(); else wait ||= setTimeout(check, 300); }).observe(document.body, { childList: true, subtree: true });
+    document.readyState === "complete" ? start() : addEventListener("load", start);
+    addEventListener("resize", () => { wait ||= setTimeout(check, 300); }, { passive: true });
+  }
   document.readyState === "complete" ? mount() : addEventListener("load", mount);
   document.addEventListener("astro:after-swap", mount);
 })();
